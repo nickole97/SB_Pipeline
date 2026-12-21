@@ -583,8 +583,6 @@ y_lims_pgls  <- range(y_vals_pgls, na.rm = TRUE) * c(0.5, 2)
 
 make_pgls_plot <- function(mdl, y_col, fill_col, label) {
   p_val  <- summary(mdl)$tTable[2, 4]
-  sub_df <- pgls_df[pgls_df[[y_col]] > 1e-03, ]
-  r2     <- summary(lm(log(sub_df[[y_col]]) ~ log(sub_df$ColonySize_U_mean)))$r.squared
   ggplot(pgls_df, aes(x = ColonySize_U_mean, y = pmax(.data[[y_col]], 1e-04))) +
     geom_point(shape = 21, fill = fill_col, size = 3, alpha = 0.8) +
     geom_smooth(method = "lm", se = FALSE, color = "grey", linetype = "dashed") +
@@ -592,7 +590,7 @@ make_pgls_plot <- function(mdl, y_col, fill_col, label) {
     scale_y_log10(limits = y_lims_pgls) +
     annotation_logticks() +
     annotate("text", x = Inf, y = Inf,
-             label = paste0("R² = ", round(r2, 2), "\nPGLS p = ", signif(p_val, 3)),
+             label = paste0("PGLS p = ", signif(p_val, 3)),
              hjust = 1.1, vjust = 1.5, size = 3.5, fontface = "italic") +
     labs(x = "Colony Size",
          y = bquote(italic(.(label)) ~ "estimated copies/bee")) +
@@ -607,7 +605,8 @@ p2 <- make_pgls_plot(pgls_Gill_abs_CS,  "Gill_abs_mean",  "#2b9dce", "Gilliamell
 p3 <- make_pgls_plot(pgls_Lacto_abs_CS, "Lacto_abs_mean", "#6ab187", "Lactobacillus")
 p4 <- make_pgls_plot(pgls_Comm_abs_CS,  "Comm_abs_mean",  "#f0a500", "Commensalibacter")
 
-cowplot::plot_grid(p1, p2, p3, p4, labels = c("A", "B", "C", "D"), nrow = 2)
+cowplot::plot_grid(p1, p2, p3, p4, labels = c("A", "B", "C", "D"), nrow = 2,
+                   label_y = 0.97)
 ggsave("figures/raw/PGLS_absAbundance_colonySize.pdf", width = 10, height = 10)
 ```
 

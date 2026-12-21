@@ -489,7 +489,7 @@ ggplot(df_symbionts, aes(x = Abundance, fill = Taxa)) +
   theme_minimal()
 ```
 
-## 8.2 Fig S3 — Mirror histogram (log scale, P/A threshold)
+## 8.2 Fig S4 — Mirror histogram (log scale, P/A threshold)
 
 ```{r symbiont-mirror-log, fig.width=18, fig.height=5}
 # Small offset so zero-abundance samples render on log scale
@@ -527,12 +527,12 @@ ggplot(df_log, aes(x = Abun_plot, fill = Taxa)) +
         plot.caption  = element_text(size = 8, color = "grey40"),
         panel.spacing = unit(1.5, "lines"))
 
-ggsave("figures/raw/FigS3_symbiont_mirror_log.pdf", width = 18, height = 5)
+ggsave("figures/raw/FigS4_symbiont_mirror_log.pdf", width = 18, height = 5)
 ```
 
 ---
 
-# 9. Shannon diversity curves (Fig. S2)
+# 9. Shannon diversity curves (Fig. S3)
 
 Rarefaction of Shannon diversity by number of bees pooled.
 
@@ -587,8 +587,9 @@ Rc_ta <- make_rc_plot("Tetragonisca_angustula",        sp_colors_org[["Tetragoni
 Rc_tz <- make_rc_plot("Tetragona_ziegleri",           sp_colors_org[["Tetragona_ziegleri"]])
 Rc_tf <- make_rc_plot("Trigona_fulviventris",          sp_colors_org[["Trigona_fulviventris"]])
 
-Fig_S2 <- (Rc_po | Rc_ss | Rc_ta) / (Rc_tz | Rc_tf | plot_spacer())
-Fig_S2
+Fig_S3 <- (Rc_po | Rc_ss | Rc_ta) / (Rc_tz | Rc_tf | plot_spacer())
+Fig_S3
+ggsave("figures/raw/FigS3_shannon_diversity.pdf", Fig_S3, width = 12, height = 8)
 ```
 
 ---

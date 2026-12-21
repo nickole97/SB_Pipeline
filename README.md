@@ -51,6 +51,7 @@ Each script reads inputs from `data/` and writes processed outputs to `data/proc
 - Composition barplot annotated by biogeographic region
 - Symbiont relative abundance by bee genus (boxplots)
 - Pagel's lambda test and ancestral state reconstruction for symbiont presence/absence ([corHMM](https://github.com/thej022214/corHMM), [phytools](https://github.com/liamrevell/phytools))
+- Phylogenetic logistic regression of symbiont presence/absence on log colony size ([phylolm](https://cran.r-project.org/package=phylolm) `phyloglm`, `logistic_MPLE`)
 - **Outputs:** `alpha_table.rds`, `pruned_tree.rds`, `metadata_symbionts.rds`, `discrete_*.rds`, figures
 
 ### 03 — qPCR and Absolute Abundance
@@ -78,7 +79,7 @@ the DADA2-in-R route used for the global dataset.
 - Symbiont relative abundance and mirror histograms
 - Sampling map of Costa Rica with elevation
 - **Inputs:** `CostaRica_ASV_table.tsv`, `CostaRica_taxonomy.tsv`, `CostaRica_metadata.tsv`
-- **Outputs:** `figures/raw/FigS2_ordination.pdf`, `figures/raw/FigS3_symbiont_mirror_log.pdf`
+- **Outputs:** `figures/raw/FigS2_ordination.pdf`, `figures/raw/FigS3_shannon_diversity.pdf`, `figures/raw/FigS4_symbiont_mirror_log.pdf`
 
 This script reconstructs its `phyloseq` object directly from the three deposited tables, so
 it runs against the archived data without any intermediate object.
@@ -106,6 +107,7 @@ All analyses were performed locally on macOS using **R ≥ 4.2** and **RStudio**
 - [nlme](https://cran.r-project.org/package=nlme) — PGLS with `corBrownian`
 - [phytools](https://github.com/liamrevell/phytools) — ancestral state reconstruction
 - [corHMM](https://github.com/thej022214/corHMM) — hidden Markov models for discrete traits
+- [phylolm](https://cran.r-project.org/package=phylolm) — phylogenetic logistic regression (`phyloglm`)
 
 **Visualization:**
 - [ggplot2](https://ggplot2.tidyverse.org/) (via tidyverse) — plotting
@@ -122,7 +124,7 @@ All analyses were performed locally on macOS using **R ≥ 4.2** and **RStudio**
 ```r
 install.packages(c("tidyverse", "vegan", "ape", "nlme", "cowplot",
                    "RColorBrewer", "ggpubr", "gridExtra", "reshape2",
-                   "vroom", "phytools", "corHMM", "smplot2", "funrar"))
+                   "vroom", "phytools", "corHMM", "phylolm", "smplot2", "funrar"))
 
 # Bioconductor
 if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")

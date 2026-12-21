@@ -32,6 +32,7 @@ library(ape)
 library(phytools)
 library(nlme)
 library(corHMM)
+library(phylolm)
 
 `%notin%` <- function(x, y) !(x %in% y)
 
@@ -1015,7 +1016,7 @@ summary(pgls_Comm_CS)
 
 ```{r pgls-plots, fig.width=10, fig.height=5}
 # All 29 species shown; zeros mapped to 1e-04 floor for visibility on log scale.
-# Smoothing line and R\u00b2 include all species (with floor values), matching the full dataset.
+# Dashed OLS line is for visualization only; inference is from the PGLS p-value.
 unique_all_avg <- unique_all_avg %>%
   mutate(
     Snod_floor  = pmax(Snodgrassella,    1e-04),
@@ -1026,15 +1027,13 @@ unique_all_avg <- unique_all_avg %>%
 
 make_pgls_plot_rel <- function(df, floor_col, mdl, fill_col, label) {
   p_val <- summary(mdl)$tTable[2, 4]
-  r2    <- summary(lm(as.formula(paste("log(", floor_col, ") ~ log(ColonySize_U)")),
-                      data = df))$r.squared
   ggplot(df, aes(x = ColonySize_U, y = .data[[floor_col]])) +
     geom_point(shape = 21, fill = fill_col, size = 3, alpha = 0.8) +
     geom_smooth(method = "lm", se = FALSE, color = "grey", linetype = "dashed") +
     scale_x_log10() + scale_y_log10() +
     annotation_logticks() +
     annotate("text", x = Inf, y = Inf,
-             label = paste("PGLS p =", signif(p_val, 3), "\nR\u00b2 =", round(r2, 2)),
+             label = paste("PGLS p =", signif(p_val, 3)),
              hjust = 1.1, vjust = 1.5, size = 3.5, fontface = "italic") +
     labs(x = "Colony Size",
          y = bquote(italic(.(label)) ~ "proportion")) +
@@ -1247,6 +1246,33 @@ if (length(unique(Commensalibacter_Dis_mode)) < 2) {
   plot(Comm.Cs.Di.fit, signif = 4, cex.main = 1, cex.sub = 0.8,
        cex.traits = 0.7, cex.rates = 0.7, lwd = 1)
 }
+```
+
+## 6.7 Phylogenetic logistic regression: presence/absence vs. colony size
+
+Symbiont presence/absence (0.1% threshold) regressed on log colony size with
+`phylolm::phyloglm()` (method = "logistic_MPLE"). *Lactobacillus* is present in all
+species, so its model cannot be estimated.
+
+```{r phyloglm-colonysize}
+phyloglm_df <- as.data.frame(unique_all_avg)
+rownames(phyloglm_df) <- phyloglm_df$VoucherNumber
+phyloglm_df$ColonySize_log <- log(phyloglm_df$ColonySize_U)
+tree_glm    <- drop.tip(pruned_tree, setdiff(pruned_tree$tip.label, phyloglm_df$VoucherNumber))
+phyloglm_df <- phyloglm_df[tree_glm$tip.label, ]
+
+phyloglm_results <- do.call(rbind, lapply(
+  c("Snodgrassella", "Gilliamella", "Lactobacillus", "Commensalibacter"), function(tx) {
+    y   <- paste0("Discrete_", tx)
+    out <- data.frame(Symbiont = tx, n = nrow(phyloglm_df), n_present = sum(phyloglm_df[[y]]),
+                      Estimate = NA, SE = NA, z = NA, p = NA)
+    if (length(unique(phyloglm_df[[y]])) < 2) return(out)
+    fit <- phyloglm(as.formula(paste(y, "~ ColonySize_log")), data = phyloglm_df,
+                    phy = tree_glm, method = "logistic_MPLE", btol = 20)
+    out[, c("Estimate", "SE", "z", "p")] <- summary(fit)$coefficients[2, 1:4]
+    out
+  }))
+phyloglm_results
 ```
 
 ---
@@ -1695,14 +1721,13 @@ summary(pgls_Shannon_CS)
 ```{r alpha-pgls-plots, fig.width=8, fig.height=4}
 make_alpha_pgls_plot <- function(mdl, y_col, y_label) {
   p_val  <- summary(mdl)$tTable[2, 4]
-  r2     <- summary(lm(alpha_pgls_df[[y_col]] ~ alpha_pgls_df$ColonySize_log))$r.squared
   ggplot(alpha_pgls_df, aes(x = ColonySize_U_mean, y = .data[[y_col]])) +
     geom_point(shape = 21, fill = "grey50", size = 3, alpha = 0.8) +
     geom_smooth(method = "lm", se = FALSE, color = "grey30", linetype = "dashed") +
     scale_x_log10() +
     annotation_logticks(sides = "b") +
     annotate("text", x = Inf, y = Inf,
-             label = paste0("R² = ", round(r2, 2), "\nPGLS p = ", signif(p_val, 3)),
+             label = paste0("PGLS p = ", signif(p_val, 3)),
              hjust = 1.1, vjust = 1.5, size = 3.5, fontface = "italic") +
     labs(x = "Colony Size (upper estimate)", y = y_label) +
     theme_bw() +

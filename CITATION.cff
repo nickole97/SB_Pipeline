@@ -36,8 +36,7 @@ keywords:
   - phylogenetic comparative methods
   - amplicon sequencing
 
-# El artículo está en revisión en Proceedings of the Royal Society B.
-# Actualizar `journal`, `doi` y `year` cuando sea aceptado.
+# Accepted in Proceedings of the Royal Society B; add the article `doi` once assigned.
 preferred-citation:
   type: article
   title: "Gain and loss of gut symbionts during stingless bee diversification is linked to host group size"
@@ -63,5 +62,5 @@ preferred-citation:
     - family-names: Hammer
       given-names: Tobin J.
       affiliation: "Department of Ecology and Evolutionary Biology, University of California Irvine, Irvine, CA, USA"
-  journal: bioRxiv
+  journal: "Proceedings of the Royal Society B: Biological Sciences"
   year: 2026

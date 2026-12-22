@@ -4,7 +4,7 @@ Analysis code for:
 
 > Villabona, N. A., Vazquez, A., Schlauch, J., Rasmussen, C., Joyce, R., Martinez, C. M., & Hammer, T. J. Gain and loss of gut symbionts during stingless bee diversification is linked to host group size. *Proceedings of the Royal Society B* (accepted).
 
-The version of this code used for the paper (v1.0.0) is archived at Zenodo: [10.5281/zenodo.25510426](https://doi.org/10.5281/zenodo.25510426).
+The code is archived at Zenodo: [10.5281/zenodo.25510425](https://doi.org/10.5281/zenodo.25510425). This DOI always points to the latest release; the version used for the paper is v1.0.1.
 
 ## Overview
 

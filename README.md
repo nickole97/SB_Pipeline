@@ -213,7 +213,7 @@ pipeline.
 | `Orb_Tax_table.txt` | Taxonomy table with manual LCA corrections for *Neisseriaceae* and *Orbaceae* |
 | `metadata_table.txt` | Sequencing run metadata, including the negative controls `decontam` needs |
 | `meliponini5genes.nex` | Five-gene *Meliponini* phylogeny (NEXUS format) |
-| `qPCR_All_Triplicates_WB.csv` | qPCR triplicates (whole-body extractions); `;`-delimited, decimal comma |
+| `qPCR_All_Triplicates_WB.csv` | qPCR triplicates (one bee abdomen per sample); `;`-delimited, decimal comma |
 
 **Costa Rica dataset (`CostaRica_Microbiome_Analysis.Rmd`):**
 

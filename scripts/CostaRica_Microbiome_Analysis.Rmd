@@ -297,21 +297,50 @@ p_pca_all <- ord_plot(physeq_pca, colour = "Organism",
 p_pca_all
 ```
 
-## 6.3 PCA per species (by colony)
+## 6.3 Fig. S2: PCA of all species and per species by colony
+
+Panel B marks *Gilliamella* presence (filled) or absence (open) in each *T. angustula*
+bee, using a 1% relative-abundance cutoff.
 
 ```{r pca-per-species, fig.width=12, fig.height=6}
-physeq_angustula    <- subset_samples(physeq_clr, Organism == "Tetragonisca_angustula")
+ang_raw  <- subset_samples(physeq_clean, Organism == "Tetragonisca_angustula")
+gill_ang <- transform_sample_counts(ang_raw, function(x) x / sum(x)) %>%
+  subset_taxa(Genus == "Gilliamella") %>%
+  tax_glom(taxrank = "Genus") %>%
+  psmelt() %>%
+  select(SampleID = Sample, gill_abun = Abundance)
+
+physeq_angustula <- subset_samples(physeq_clr, Organism == "Tetragonisca_angustula")
+meta_ang_clr <- data.frame(sample_data(physeq_angustula), stringsAsFactors = FALSE)
+meta_ang_clr$SampleID <- rownames(meta_ang_clr)
+meta_ang_clr <- meta_ang_clr %>%
+  left_join(gill_ang, by = "SampleID") %>%
+  mutate(gill_abun      = replace_na(gill_abun, 0),
+         Gilliamella_PA = ifelse(gill_abun > 0.01, "Present", "Absent"))
+rownames(meta_ang_clr) <- meta_ang_clr$SampleID
+sample_data(physeq_angustula) <- sample_data(meta_ang_clr[sample_names(physeq_angustula), ])
+table(meta_ang_clr$Gilliamella_PA)
+
 physeq_orizabaensis <- subset_samples(physeq_clr, Organism == "Partamona_orizabaensis")
 
 pca_angustula    <- ord_calc(physeq_angustula,    method = "PCA")
 pca_orizabaensis <- ord_calc(physeq_orizabaensis, method = "PCA")
 
-p_angustula <- ord_plot(pca_angustula, colour = "ColonyName",
-                        size = 3.5, alpha = 0.7) +
-  scale_color_manual(values = wes_palette(n = 4, name = "AsteroidCity3")) +
+p_s2_all <- ord_plot(physeq_pca, color = "Organism", size = 3, alpha = 0.7) +
+  scale_color_manual(values = sp_colors_org,
+                     labels = function(x) gsub("_", " ", x)) +
+  theme_classic(base_size = 10) +
+  theme(legend.text = element_text(face = "italic")) +
+  labs(color = "Species")
+
+p_angustula <- ord_plot(pca_angustula, colour = "ColonyName", shape = "Gilliamella_PA",
+                        size = 3.5, alpha = 0.8) +
+  scale_color_manual(values = wes_palette(n = 4, name = "AsteroidCity3"), name = "Colony") +
+  scale_shape_manual(values = c("Present" = 16, "Absent" = 1), name = "Gilliamella") +
   theme_classic(base_size = 10) +
   ggtitle(expression(italic("Tetragonisca angustula"))) +
-  labs(color = "Colony")
+  guides(color = guide_legend(override.aes = list(shape = 16)),
+         shape = guide_legend(override.aes = list(color = "grey30", size = 3)))
 
 p_orizabaensis <- ord_plot(pca_orizabaensis, colour = "ColonyName",
                            size = 3.5, alpha = 0.7) +
@@ -324,7 +353,7 @@ right_col <- plot_grid(p_angustula, p_orizabaensis,
                        ncol = 1, align = "hv", axis = "tblr",
                        labels = c("B", "C"), label_size = 14)
 
-fig_s2 <- plot_grid(p_pca_all + theme(legend.position = "right"),
+fig_s2 <- plot_grid(p_s2_all + theme(legend.position = "right"),
                     right_col,
                     labels = c("A", ""), rel_widths = c(1.6, 1), align = "h")
 fig_s2

@@ -2,7 +2,7 @@ suppressPackageStartupMessages({
   library(phyloseq); library(microViz); library(tidyverse); library(cowplot)
 })
 
-setwd("/Users/nickolevillabona/Desktop/Ch1/SB_Pipeline")
+# Run from the repository root, after script 02 has created data/processed/phyloseqOBJ.rds
 phyloseqOBJ <- readRDS("data/processed/phyloseqOBJ.rds")
 
 meta <- data.frame(sample_data(phyloseqOBJ), stringsAsFactors = FALSE) %>%

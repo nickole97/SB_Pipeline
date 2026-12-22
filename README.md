@@ -1,128 +1,118 @@
-# Stingless Bee Gut Microbiome - Group size
+# Stingless bee gut microbiome and group size
 
-**16S amplicon analysis and qPCR-based absolute abundance estimation for stingless bee (*Meliponini*) gut microbiomes**
+Analysis code for:
 
-Code repository for:
+> Villabona, N. A., Vazquez, A., Schlauch, J., Rasmussen, C., Joyce, R., Martinez, C. M., & Hammer, T. J. Gain and loss of gut symbionts during stingless bee diversification is linked to host group size. *Proceedings of the Royal Society B* (accepted).
 
-> **Gain and loss of gut symbionts during stingless bee diversification is linked to host group size**  
-> Villabona et al. — *Proceedings of the Royal Society B* (accepted)
-
-The version of this code used for the paper (v1.0.0) is archived at Zenodo:
-[10.5281/zenodo.25510426](https://doi.org/10.5281/zenodo.25510426).
-
----
+The version of this code used for the paper (v1.0.0) is archived at Zenodo: [10.5281/zenodo.25510426](https://doi.org/10.5281/zenodo.25510426).
 
 ## Overview
 
-This pipeline processes 16S V4 amplicon data from stingless bee gut samples to characterize symbiont community composition, estimate absolute abundances using qPCR, and test associations with host colony size using phylogenetic comparative methods.
+The code processes 16S rRNA V4 amplicon data from stingless bee (Meliponini) guts, estimates absolute bacterial abundance with qPCR, and uses phylogenetic comparative methods to test whether gut symbionts change with host colony size.
 
-The paper analyses **two independent datasets**, and this repository is organised
-around that split:
+The paper uses two separate datasets, and each has its own scripts:
 
-- **Global dataset** (`M001`–`M187`) — 50 species from 15 countries, carrying the
-  colony-size traits, the qPCR data and the phylogeny. Handled by scripts 01–03 below.
-- **Costa Rica dataset** (`J01`–`J190`) — 5 species across 9 colonies, densely sampled
-  within species and colonies. Handled by its own standalone script; see
-  [Costa Rica dataset](#costa-rica-dataset).
+- Global dataset: samples `M001` to `M187`, 50 species from 15 countries. Only this dataset has colony-size data, qPCR data and a match to the phylogeny. Scripts 01, 02 and 03.
+- Costa Rica dataset: samples `J97` to `J287`, 5 species from 9 colonies, with many bees per species and per colony. Script `CostaRica_Microbiome_Analysis.Rmd`.
 
-The two were sequenced and processed separately and their ASV identifiers are **not
-comparable**, so they are never pooled.
+The two datasets were sequenced and processed separately. Their ASV IDs cannot be compared, so the datasets are never combined.
+
+## Scripts
 
 ### Global dataset
 
-The global-dataset pipeline consists of three sequential R Markdown scripts:
+Run the three R Markdown scripts in order. Each one reads from `data/raw/` or `data/processed/` and writes to `data/processed/` and `figures/raw/`.
 
 ```
 01_Decontam_and_Filtering.Rmd   →   02_Microbiome_Analysis.Rmd   →   03_qPCR_and_AbsAbundance.Rmd
 ```
 
-Each script reads inputs from `data/` and writes processed outputs to `data/processed/` and figures to `figures/raw/`. **Scripts must be run in order.**
+`01_Decontam_and_Filtering.Rmd`
+- Identifies contaminant ASVs with the prevalence method in [decontam](https://github.com/benjjneb/decontam) (threshold 0.5) and removes samples with more than 25% contaminant reads.
+- Joins the sequencing metadata to the collection records (Rasmussen & Cameron 2010).
+- Writes `OTUs_AbsAbun.tsv`, `metadata_2025.txt`, `contamdf.prev05.rds` and `muestras_a_eliminar.rds`.
 
----
+`02_Microbiome_Analysis.Rmd`
+- Rarefies to 2,500 reads per sample.
+- Alpha diversity (Shannon index and richness) and its PGLS against colony size.
+- Community composition: CLR PCA ([microViz](https://david-barnett.github.io/microViz/)), Bray-Curtis PCoA and PERMANOVA by region ([vegan](https://vegandevs.github.io/vegan/)), composition barplots.
+- Symbiont relative abundance by bee genus.
+- Phylogenetic comparative methods for *Snodgrassella*, *Gilliamella*, *Lactobacillus* and *Commensalibacter*: PGLS of relative abundance on colony size, phylogenetic logistic regression of presence/absence on colony size ([phylolm](https://cran.r-project.org/package=phylolm)), Pagel's test of correlated evolution, phylogenetic ANOVA, ancestral state reconstruction and stochastic character mapping ([corHMM](https://github.com/thej022214/corHMM), [phytools](https://github.com/liamrevell/phytools)), and Blomberg's K.
+- Writes `phyloseqOBJ.rds`, `alpha_table.rds`, `metadata_symbionts.rds`, `pruned_tree.rds`, `discrete_*.rds` and `unique_all_avg.rds`.
 
-## Pipeline Workflow
-
-### 01 — Decontam and Filtering
-- Merges sequencing metadata with collection metadata (Claus et al.)
-- Detects and removes contaminants using the prevalence method ([`decontam`](https://github.com/benjjneb/decontam), threshold = 0.5)
-- Filters samples with >25% contaminant read load
-- **Outputs:** `phyloseqOBJ.rds`, `muestras_a_eliminar.rds`, `contamdf.prev05.rds`, `metadata_2025.txt`
-
-### 02 — Microbiome Analysis
-- Alpha diversity (Shannon index, Richness) with PGLS against colony size
-- Beta diversity: CLR-PCA ([microViz](https://david-barnett.github.io/microViz/)) and Bray-Curtis PCoA with PERMANOVA ([vegan](https://vegandevs.github.io/vegan/))
-- Composition barplot annotated by biogeographic region
-- Symbiont relative abundance by bee genus (boxplots)
-- Pagel's lambda test and ancestral state reconstruction for symbiont presence/absence ([corHMM](https://github.com/thej022214/corHMM), [phytools](https://github.com/liamrevell/phytools))
-- Phylogenetic logistic regression of symbiont presence/absence on log colony size ([phylolm](https://cran.r-project.org/package=phylolm) `phyloglm`, `logistic_MPLE`)
-- **Outputs:** `alpha_table.rds`, `pruned_tree.rds`, `metadata_symbionts.rds`, `discrete_*.rds`, figures
-
-### 03 — qPCR and Absolute Abundance
-- Processes qPCR triplicates: outlier filtering and efficiency correction
-- Estimates total 16S gene copies per sample
-- Calculates absolute symbiont abundance = relative abundance × total 16S copies per µL
-- Boxplots of absolute abundance by bee genus
-- PGLS of absolute abundance against colony size
-- **Outputs:** `qpcr_filtered.rds`, `unique_all_avg.rds`, `estimated_abs_abundance_*.tsv`, `OTUs_AbsAbun.tsv`, figures
+`03_qPCR_and_AbsAbundance.Rmd`
+- Averages the qPCR triplicates, calculates 16S rRNA gene copies per bee abdomen and removes samples with very low DNA.
+- Absolute symbiont abundance: relative abundance multiplied by total 16S copies per bee abdomen.
+- Absolute abundance by bee genus, phylogenetic ANOVA of bacterial load and PGLS of absolute abundance on colony size.
+- Writes `qpcr_filtered.rds`, `estimated_abs_abundance_bySpp.tsv` and `estimated_abs_abundance_byGenus.tsv`.
 
 ### Costa Rica dataset
 
-`CostaRica_Microbiome_Analysis.Rmd` is **standalone** — it does not depend on scripts 01–03
-and can be knitted on its own. It analyses the Costa Rica collection (5 species,
-9 colonies, 1,928 ASVs across 191 samples), which was processed through QIIME 2 rather than
-the DADA2-in-R route used for the global dataset.
+`CostaRica_Microbiome_Analysis.Rmd` runs on its own and does not need scripts 01 to 03. It builds the `phyloseq` object directly from the three Costa Rica tables in Dryad. These data were processed in QIIME 2, not with DADA2 in R as for the global dataset.
 
-- Taxonomy cleaning, including manual LCA corrections and a fix for the SILVA
-  "Giliamella" misspelling
-- Rarefaction curves; rarefies to 2,500 reads per sample
-- Composition: iris plot (CLR-PCA) and barplots by species and family
-- Beta diversity: Bray-Curtis PCoA and CLR-PCA, overall and per species by colony
-- PERMANOVA overall and per species, with `betadisper` checks for dispersion homogeneity
-- *T. angustula* PCoA coloured by *Gilliamella* presence/absence (1% per-individual cutoff)
-- Symbiont relative abundance and mirror histograms
-- Sampling map of Costa Rica with elevation
-- **Inputs:** `CostaRica_ASV_table.tsv`, `CostaRica_taxonomy.tsv`, `CostaRica_metadata.tsv`
-- **Outputs:** `figures/raw/FigS2_ordination.pdf`, `figures/raw/FigS3_shannon_diversity.pdf`, `figures/raw/FigS4_symbiont_mirror_log.pdf`
+- Taxonomy cleaning, including manual lowest-common-ancestor corrections and a fix for the SILVA misspelling "Giliamella".
+- Rarefaction curves; rarefies to 2,500 reads per sample.
+- Composition by species and family.
+- Bray-Curtis PCoA and CLR PCA for all species and for each species by colony, with PERMANOVA and `betadisper` checks.
+- *Gilliamella* presence or absence in each *T. angustula* bee (1% relative-abundance cutoff).
+- Shannon diversity accumulation across bees, symbiont mirror histograms and a sampling map.
+- Writes `figures/raw/FigS2_ordination.pdf`, `figures/raw/FigS3_shannon_diversity.pdf` and `figures/raw/FigS4_symbiont_mirror_log.pdf`.
 
-This script reconstructs its `phyloseq` object directly from the three deposited tables, so
-it runs against the archived data without any intermediate object.
+## Data
 
----
+Input tables are in Dryad ([10.5061/dryad.0k6djhbhk](https://doi.org/10.5061/dryad.0k6djhbhk)). Raw reads are in the European Nucleotide Archive, study [PRJEB97714](https://www.ebi.ac.uk/ena/browser/view/PRJEB97714).
 
-## Computing Environment
+Download these files from Dryad and place them as follows:
 
-All analyses were performed locally on macOS using **R ≥ 4.2** and **RStudio**. No HPC cluster is required.
+| File | Folder | Used by |
+|---|---|---|
+| `OTU_table_nc.tsv` | `data/raw/` | 01 |
+| `Orb_Tax_table.txt` | `data/raw/` | 01, 02 |
+| `metadata_table.txt` | `data/raw/` | 01 |
+| `metadata_2025.txt` | `data/processed/` | 02 |
+| `meliponini5genes.nex` | `data/raw/` | 02 |
+| `metadata_table_updated.tsv` | `data/raw/` | 03 |
+| `qPCR_All_Triplicates_WB.csv` | `data/raw/` | 03 |
+| `CostaRica_ASV_table.tsv` | `data/raw/` | Costa Rica |
+| `CostaRica_taxonomy.tsv` | `data/raw/` | Costa Rica |
+| `CostaRica_metadata.tsv` | `data/raw/` | Costa Rica |
 
----
+Script 01 joins the sequencing metadata to a collection database that is not shared here. The result of that join is `metadata_2025.txt`, so skip that chunk in script 01 and put `metadata_2025.txt` in `data/processed/`, where script 02 reads it.
+
+## Running the analyses
+
+Knit each script from the repository root:
+
+```r
+setwd("path/to/SB_Pipeline")
+rmarkdown::render("scripts/01_Decontam_and_Filtering.Rmd")
+rmarkdown::render("scripts/02_Microbiome_Analysis.Rmd")
+rmarkdown::render("scripts/03_qPCR_and_AbsAbundance.Rmd")
+rmarkdown::render("scripts/CostaRica_Microbiome_Analysis.Rmd")
+```
+
+In RStudio, set Session > Set Working Directory > To Project Directory before clicking Knit.
+
+The PDFs in `figures/raw/` are the panels of the paper figures. Some main figures were assembled and edited outside R from these panels. `figures/raw/make_Fig1_tworows.R` draws the two-row version of the Fig. 1 barplot; run it from the repository root after script 02.
+
+Main parameters:
+
+| Parameter | Value | Script |
+|---|---|---|
+| Contaminant prevalence threshold | 0.5 | 01 |
+| Maximum contaminant reads per sample | 25% | 01 |
+| Rarefaction depth | 2,500 reads | 02, Costa Rica |
+| PCA transformation | CLR, genus level | 02, Costa Rica |
+| PERMANOVA permutations | 999 | 02 |
+| Tree made ultrametric with `chronos()` | lambda = 1 | 02 |
+| PGLS correlation structure | Brownian motion (`corBrownian`) | 02, 03 |
+| Presence/absence threshold | 0.1% mean relative abundance per species | 02 |
+| Phylogenetic ANOVA simulations | 1,000 | 02, 03 |
+| *Gilliamella* presence in individual bees | >1% relative abundance | Costa Rica |
 
 ## Requirements
 
-### R packages
-
-**Amplicon analysis:**
-- [phyloseq](https://joey711.github.io/phyloseq/) — OTU/ASV data management
-- [microViz](https://david-barnett.github.io/microViz/) — ordination and visualization
-- [vegan](https://vegandevs.github.io/vegan/) — PERMANOVA and diversity metrics
-- [decontam](https://github.com/benjjneb/decontam) — contaminant detection
-
-**Phylogenetic comparative methods:**
-- [ape](https://cran.r-project.org/package=ape) — phylogenetic trees and Brownian motion models
-- [nlme](https://cran.r-project.org/package=nlme) — PGLS with `corBrownian`
-- [phytools](https://github.com/liamrevell/phytools) — ancestral state reconstruction
-- [corHMM](https://github.com/thej022214/corHMM) — hidden Markov models for discrete traits
-- [phylolm](https://cran.r-project.org/package=phylolm) — phylogenetic logistic regression (`phyloglm`)
-
-**Visualization:**
-- [ggplot2](https://ggplot2.tidyverse.org/) (via tidyverse) — plotting
-- [cowplot](https://wilkelab.org/cowplot/) — multi-panel figure assembly
-- [RColorBrewer](https://cran.r-project.org/package=RColorBrewer) — color palettes
-- [ggpubr](https://cran.r-project.org/package=ggpubr), [gridExtra](https://cran.r-project.org/package=gridExtra), [smplot2](https://github.com/smin95/smplot2) — additional plot utilities
-
-**Data handling:**
-- [tidyverse](https://www.tidyverse.org/) — data wrangling
-- [vroom](https://vroom.r-lib.org/), [reshape2](https://cran.r-project.org/package=reshape2), [funrar](https://cran.r-project.org/package=funrar)
-
-### Installation
+Analyses were run in R 4.5.2 on macOS; `sessionInfo.txt` lists all package versions. No computing cluster is needed.
 
 ```r
 install.packages(c("tidyverse", "vegan", "ape", "nlme", "cowplot",
@@ -138,121 +128,25 @@ install.packages("microViz", repos = c(davidbarnett = "https://david-barnett.r-u
                                         getOption("repos")))
 ```
 
----
-
-## Repository Structure
+## Repository structure
 
 ```
 SB_Pipeline/
 ├── README.md
+├── CITATION.cff
+├── sessionInfo.txt
 ├── data/
-│   ├── raw/              # Input files — download from Dryad (see Data section)
-│   └── processed/        # Intermediate outputs generated by each script
+│   ├── raw/          # input files from Dryad
+│   └── processed/    # files written by the scripts
 ├── figures/
-│   ├── raw/              # PDF figures produced by the analysis scripts
-│   └── final/            # Polished figures for publication
+│   └── raw/          # PDF figures written by the scripts
 └── scripts/
-    ├── 01_Decontam_and_Filtering.Rmd        # global dataset, run in order
+    ├── 01_Decontam_and_Filtering.Rmd
     ├── 02_Microbiome_Analysis.Rmd
     ├── 03_qPCR_and_AbsAbundance.Rmd
-    └── CostaRica_Microbiome_Analysis.Rmd    # Costa Rica dataset, standalone
+    └── CostaRica_Microbiome_Analysis.Rmd
 ```
-
----
-
-## Usage
-
-### Running the pipeline
-
-Set the working directory to the **repository root** before knitting each script:
-
-```r
-# Option 1 — from R console:
-setwd("path/to/SB_Pipeline")
-rmarkdown::render("scripts/01_Decontam_and_Filtering.Rmd")
-rmarkdown::render("scripts/02_Microbiome_Analysis.Rmd")
-rmarkdown::render("scripts/03_qPCR_and_AbsAbundance.Rmd")
-
-# The Costa Rica script is standalone — it can be knitted at any point,
-# with or without having run 01–03:
-rmarkdown::render("scripts/CostaRica_Microbiome_Analysis.Rmd")
-
-# Option 2 — from RStudio:
-# Open each .Rmd file and use: Session > Set Working Directory > To Project Directory
-# Then click Knit
-```
-
-### Key parameters
-
-| Parameter | Value | Script |
-|-----------|-------|--------|
-| Contaminant prevalence threshold | 0.5 | 01 |
-| Contaminant load filter | >25% | 01 |
-| 16S region | V4 | — |
-| PCA transformation | CLR (genus level) | 02 |
-| PGLS correlation structure | Brownian motion | 02, 03 |
-| Rarefaction depth | 2,500 reads | Costa Rica |
-| *Gilliamella* presence cutoff | >1% per individual | Costa Rica |
-
----
-
-## Input Data
-
-Input tables are deposited in **Dryad**: [10.5061/dryad.0k6djhbhk](https://doi.org/10.5061/dryad.0k6djhbhk). Raw sequencing
-reads are deposited separately in the **European Nucleotide Archive** under study accession
-[PRJEB97714](https://www.ebi.ac.uk/ena/browser/view/PRJEB97714).
-
-Download the following files from Dryad and place them in `data/raw/` before running the
-pipeline.
-
-**Global dataset (scripts 01–03):**
-
-| File | Description |
-|------|-------------|
-| `OTU_table_nc.tsv` | DADA2 ASV table (16S V4, negative controls removed) |
-| `Orb_Tax_table.txt` | Taxonomy table with manual LCA corrections for *Neisseriaceae* and *Orbaceae* |
-| `metadata_table.txt` | Sequencing run metadata, including the negative controls `decontam` needs |
-| `meliponini5genes.nex` | Five-gene *Meliponini* phylogeny (NEXUS format) |
-| `qPCR_All_Triplicates_WB.csv` | qPCR triplicates (one bee abdomen per sample); `;`-delimited, decimal comma |
-
-**Costa Rica dataset (`CostaRica_Microbiome_Analysis.Rmd`):**
-
-| File | Description |
-|------|-------------|
-| `CostaRica_ASV_table.tsv` | ASV table exported from QIIME 2 (1,928 ASVs × 191 samples) |
-| `CostaRica_taxonomy.tsv` | SILVA taxonomy with classifier confidence |
-| `CostaRica_metadata.tsv` | Specimen records: colony, locality, coordinates, elevation |
-
-The collection metadata used by script 01 (`MappingFile_Meliponini_Claus.txt`) is a
-third-party database that is not redistributed. Its merged result is provided as
-`metadata_2025.txt`, so the merge chunk in script 01 can be skipped.
-
----
-
-## Output Data
-
-Key outputs generated by the pipeline:
-
-| File | Description | Generated by |
-|------|-------------|--------------|
-| `data/processed/phyloseqOBJ.rds` | Filtered phyloseq object | 01 |
-| `data/processed/metadata_2025.txt` | Merged metadata table | 01 |
-| `data/processed/alpha_table.rds` | Alpha diversity metrics per sample | 02 |
-| `data/processed/metadata_symbionts.rds` | Sample metadata with symbiont relative abundances | 02 |
-| `data/processed/discrete_*.rds` | Discrete trait matrices for ancestral reconstruction | 02 |
-| `data/processed/estimated_abs_abundance_bySpp.tsv` | Absolute symbiont abundance per species | 03 |
-| `data/processed/estimated_abs_abundance_byGenus.tsv` | Absolute symbiont abundance per bee genus | 03 |
-| `figures/raw/*.pdf` | All publication-ready figures | 02, 03 |
-
----
-
-## Contributors
-
-- **Nickole Villabona** — Pipeline development and analysis
 
 ## Contact
 
-For questions or issues, please open an issue on this repository or contact:
-- Nickole Villabona: [nvillabo@uci.edu](mailto:nvillabo@uci.edu) — University of California, Irvine
-
----
+Nickole Villabona, University of California, Irvine: [nvillabo@uci.edu](mailto:nvillabo@uci.edu). Questions about the code can also be opened as issues in this repository.

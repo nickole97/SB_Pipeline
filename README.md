@@ -5,7 +5,10 @@
 Code repository for:
 
 > **Gain and loss of gut symbionts during stingless bee diversification is linked to host group size**  
-> Villabona et al. — *bioRxiv*
+> Villabona et al. — *Proceedings of the Royal Society B* (accepted)
+
+The version of this code used for the paper (v1.0.0) is archived at Zenodo:
+[10.5281/zenodo.25510426](https://doi.org/10.5281/zenodo.25510426).
 
 ---
 

@@ -422,7 +422,7 @@ ggsave("figures/raw/boxplot_absAbundance_byGenus_panels.pdf", width = 14, height
 
 # 6. Boxplots: Bacterial Load vs. Symbiont Presence/Absence
 
-```{r qpcr-presence-plots, fig.width=8, fig.height=4}
+```{r qpcr-presence-plots, fig.width=12, fig.height=4}
 # Merge qPCR species averages with symbiont presence/absence
 qpcr_merged_bySpp <- estimated_abs_bySpp %>%
   select(VoucherNumber, copies_perbee_mean, copies_perbee_sem,
@@ -431,11 +431,14 @@ qpcr_merged_bySpp <- estimated_abs_bySpp %>%
 qpcr_bySpp_Snod_Gill <- qpcr_merged_bySpp %>%
   left_join(discrete_Sng, by = "VoucherNumber") %>%
   left_join(discrete_Gill, by = "VoucherNumber") %>%
+  left_join(discrete_Comm, by = "VoucherNumber") %>%
   mutate(
-    Snodgrassella_pre = factor(Discrete_Snodgrassella,
-                               levels = c(0, 1), labels = c("abs", "pres")),
-    Gilliamella_pre   = factor(Discrete_Gilliamella,
-                               levels = c(0, 1), labels = c("abs", "pres"))
+    Snodgrassella_pre    = factor(Discrete_Snodgrassella,
+                                  levels = c(0, 1), labels = c("abs", "pres")),
+    Gilliamella_pre      = factor(Discrete_Gilliamella,
+                                  levels = c(0, 1), labels = c("abs", "pres")),
+    Commensalibacter_pre = factor(Discrete_Commensalibacter,
+                                  levels = c(0, 1), labels = c("abs", "pres"))
   )
 
 plot_snod <- ggplot(qpcr_bySpp_Snod_Gill,
@@ -462,9 +465,23 @@ plot_gill <- ggplot(qpcr_bySpp_Snod_Gill,
   theme_minimal(base_size = 13) +
   theme(legend.position = "none")
 
-cowplot::plot_grid(plot_snod, plot_gill, labels = c("A", "B"),
-                   nrow = 1, align = "h")
-ggsave("figures/raw/qPCR_symbiont_presence.pdf", width = 8, height = 4)
+plot_comm <- ggplot(qpcr_bySpp_Snod_Gill,
+                    aes(x = Commensalibacter_pre, y = log10(copies_perbee_mean))) +
+  geom_boxplot(aes(fill = Commensalibacter_pre), colour = "grey40",
+               width = 0.6, outlier.shape = NA, alpha = 0.5) +
+  geom_jitter(aes(color = Commensalibacter_pre), width = 0.1, size = 2.3, alpha = 0.8) +
+  scale_fill_manual(values  = c("abs" = "white",  "pres" = "#f8d47a")) +
+  scale_color_manual(values = c("abs" = "grey60", "pres" = "#f0a500")) +
+  labs(x = expression(italic("Commensalibacter") ~ "presence"),
+       y = "16S rRNA gene copies (log10)") +
+  theme_minimal(base_size = 13) +
+  theme(legend.position = "none")
+
+# Fig. S8 (A, B, C)
+qpcr_presence_grid <- cowplot::plot_grid(plot_snod, plot_gill, plot_comm, labels = c("A", "B", "C"),
+                                         nrow = 1, align = "h")
+qpcr_presence_grid
+ggsave("figures/raw/qPCR_symbiont_presence.pdf", plot = qpcr_presence_grid, width = 12, height = 4)
 ```
 
 ---
@@ -504,8 +521,11 @@ x_snod <- setNames(dat_pa$Snodgrassella_pre,       rownames(dat_pa))
 x_gill <- setNames(dat_pa$Gilliamella_pre,         rownames(dat_pa))
 x_comm <- setNames(dat_pa$Commensalibacter_pre,    rownames(dat_pa))
 
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 res_snod_qpcr <- phylANOVA(tree_pa, x = x_snod, y = y_load, nsim = 1000)
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 res_gill_qpcr <- phylANOVA(tree_pa, x = x_gill, y = y_load, nsim = 1000)
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 res_comm_qpcr <- phylANOVA(tree_pa, x = x_comm, y = y_load, nsim = 1000)
 
 cat(sprintf("Snodgrassella:      F = %.2f, p = %.3f\n",

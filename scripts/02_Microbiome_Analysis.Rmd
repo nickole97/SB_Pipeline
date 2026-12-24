@@ -1047,8 +1047,8 @@ GillPlot  <- make_pgls_plot_rel(unique_all_avg, "Gill_floor",  pgls_Gill_CS, "#2
 LactoPlot <- make_pgls_plot_rel(unique_all_avg, "Lacto_floor", pgls_Lacto_CS,"#6ab187", "Lactobacillus")
 CommPlot  <- make_pgls_plot_rel(unique_all_avg, "Comm_floor",  pgls_Comm_CS, "#f0a500", "Commensalibacter")
 
-grid.arrange(SnodPlot, GillPlot, LactoPlot, CommPlot, nrow = 1)
-ggsave("figures/raw/PGLS_relAbundance_colonySize.pdf", width = 18, height = 5)
+pgls_rel_grid <- grid.arrange(SnodPlot, GillPlot, LactoPlot, CommPlot, nrow = 1)
+ggsave("figures/raw/PGLS_relAbundance_colonySize.pdf", plot = pgls_rel_grid, width = 18, height = 5)  # plot = : without it ggsave writes only the last panel
 ```
 
 ---
@@ -1285,11 +1285,13 @@ discrete_all$Discrete_Gilliamella      <- as.factor(discrete_all$Discrete_Gillia
 discrete_all$Discrete_Lactobacillus    <- as.factor(discrete_all$Discrete_Lactobacillus)
 discrete_all$Discrete_Commensalibacter <- as.factor(discrete_all$Discrete_Commensalibacter)
 
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 anova_snod <- phylANOVA(pruned_tree,
                          discrete_all$Discrete_Snodgrassella,
                          averages_merged$ColonySize_U,
                          nsim = 1000)
 
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 anova_gill  <- phylANOVA(pruned_tree,
                          discrete_all$Discrete_Gilliamella,
                          averages_merged$ColonySize_U,
@@ -1299,6 +1301,7 @@ print(anova_snod)
 print(anova_gill)
 
 if (length(levels(discrete_all$Discrete_Lactobacillus)) >= 2) {
+  set.seed(42)  # simulation-based p-value; seed for reproducibility
   anova_lacto <- phylANOVA(pruned_tree,
                             discrete_all$Discrete_Lactobacillus,
                             averages_merged$ColonySize_U,
@@ -1310,6 +1313,7 @@ if (length(levels(discrete_all$Discrete_Lactobacillus)) >= 2) {
 }
 
 if (length(levels(discrete_all$Discrete_Commensalibacter)) >= 2) {
+  set.seed(42)  # simulation-based p-value; seed for reproducibility
   anova_comm <- phylANOVA(pruned_tree,
                            discrete_all$Discrete_Commensalibacter,
                            averages_merged$ColonySize_U,
@@ -1400,8 +1404,8 @@ if (!is.null(anova_comm)) {
   plot_list <- c(plot_list, list(CommPlot, Discrete_Comm_plot))
 }
 
-do.call(grid.arrange, c(plot_list, list(nrow = length(plot_list) / 2)))
-ggsave("figures/raw/phyloANOVA_colonySize.pdf", width = 10,
+phyloanova_grid <- do.call(grid.arrange, c(plot_list, list(nrow = length(plot_list) / 2)))
+ggsave("figures/raw/phyloANOVA_colonySize.pdf", plot = phyloanova_grid, width = 10,
        height = 4 * length(plot_list) / 2)
 ```
 
@@ -1635,6 +1639,7 @@ taxa_to_test <- c("Snodgrassella", "Lactobacillus", "Commensalibacter")
 
 results_signal <- lapply(taxa_to_test, function(taxon) {
   x <- setNames(signal_df[[taxon]], rownames(signal_df))
+  set.seed(42)  # simulation-based p-value; seed for reproducibility
   k <- phylosig(tree_sig, x, method = "K", test = TRUE, nsim = 1000)
   data.frame(Taxon = taxon, K = round(k$K, 3), P_value = round(k$P, 4))
 }) %>% bind_rows()
@@ -1682,9 +1687,11 @@ cat("Species in alpha diversity analysis:", nrow(alpha_pgls_df), "\n")
 shannon_vec <- setNames(alpha_pgls_df$Shannon_mean, rownames(alpha_pgls_df))
 
 # Blomberg's K
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 k_shannon <- phylosig(tree_alpha, shannon_vec, method = "K", test = TRUE, nsim = 1000)
 
 # Pagel's lambda
+set.seed(42)  # simulation-based p-value; seed for reproducibility
 l_shannon <- phylosig(tree_alpha, shannon_vec, method = "lambda", test = TRUE)
 
 cat("=== Blomberg's K ===\n")

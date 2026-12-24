@@ -864,7 +864,7 @@ plot(meli.tree.one.ultra, cex = 0.4,
 ```{r match-and-prune}
 # Extract voucher numbers from tip labels
 df_tree_voucher <- data.frame(VoucherNumber = meli.tree.one.ultra$tip.label) %>%
-  mutate(CollectionID = str_extract(VoucherNumber, "\\d+"))
+  mutate(CollectionID = as.character(as.integer(str_extract(VoucherNumber, "\\d+"))))  # drop the zero padding of tip labels (Ttgo001 -> "1") so lots < 100 match
 
 # Merge symbiont data with metadata and voucher mapping
 metadata_symbionts <- merge(
@@ -1509,24 +1509,22 @@ if (length(levels(comm.mode)) >= 2) {
 
 ## 8.3 Stochastic character mapping (1,000 simulations)
 
-```{r stochastic-mapping, cache=TRUE}
+```{r stochastic-mapping}
 set.seed(42)
-
 mtrees_snd <- make.simmap(pruned_tree, snod.mode, model = "ER",
-                           nsim = 1000, Q = "mcmc", vQ = 0.01,
-                           prior = list(use.empirical = TRUE), samplefreq = 10)
+                           nsim = 1000, Q = "empirical")  # Q fixed at its ML estimate (phytools default); Q = "mcmc" gave unstable root states
 
+set.seed(42)
 mtrees_gill <- make.simmap(pruned_tree, gill.mode, model = "ER",
-                           nsim = 1000, Q = "mcmc", vQ = 0.01,
-                           prior = list(use.empirical = TRUE), samplefreq = 10)
+                           nsim = 1000, Q = "empirical")  # Q fixed at its ML estimate (phytools default); Q = "mcmc" gave unstable root states
 
 pd_snd <- summary(mtrees_snd)
 pd_gill <- summary(mtrees_gill)
 
 if (length(levels(lacto.mode)) >= 2) {
+  set.seed(42)
   mtrees_lacto <- make.simmap(pruned_tree, lacto.mode, model = "ER",
-                               nsim = 1000, Q = "mcmc", vQ = 0.01,
-                               prior = list(use.empirical = TRUE), samplefreq = 10)
+                               nsim = 1000, Q = "empirical")  # Q fixed at its ML estimate (phytools default); Q = "mcmc" gave unstable root states
   pd_lacto <- summary(mtrees_lacto)
 } else {
   cat("Lactobacillus is monomorphic — stochastic mapping not applicable.\n")
@@ -1534,9 +1532,9 @@ if (length(levels(lacto.mode)) >= 2) {
 }
 
 if (length(levels(comm.mode)) >= 2) {
+  set.seed(42)
   mtrees_comm <- make.simmap(pruned_tree, comm.mode, model = "ER",
-                              nsim = 1000, Q = "mcmc", vQ = 0.01,
-                              prior = list(use.empirical = TRUE), samplefreq = 10)
+                              nsim = 1000, Q = "empirical")  # Q fixed at its ML estimate (phytools default); Q = "mcmc" gave unstable root states
   pd_comm <- summary(mtrees_comm)
 } else {
   cat("Commensalibacter is monomorphic — stochastic mapping not applicable.\n")
@@ -1606,7 +1604,7 @@ if (!is.null(pd_comm)) {
 
 ```{r phylo-signal}
 df_tree_voucher2 <- data.frame(VoucherNumber = meli.tree.one.ultra$tip.label) %>%
-  mutate(CollectionID = str_extract(VoucherNumber, "\\d+"))
+  mutate(CollectionID = as.character(as.integer(str_extract(VoucherNumber, "\\d+"))))  # drop the zero padding of tip labels (Ttgo001 -> "1") so lots < 100 match
 
 signal_df <- as.data.frame(t(ps.genus@otu_table)) %>%
   rownames_to_column("SampleID") %>%
@@ -1652,7 +1650,7 @@ print(results_signal)
 
 ```{r alpha-div-prep}
 df_tree_ult1 <- data.frame(VoucherNumber = meli.tree.one.ultra$tip.label) %>%
-  mutate(CollectionID = str_extract(VoucherNumber, "\\d+"))
+  mutate(CollectionID = as.character(as.integer(str_extract(VoucherNumber, "\\d+"))))  # drop the zero padding of tip labels (Ttgo001 -> "1") so lots < 100 match
 
 alpha_pgls_df <- alpha.table %>%
   rename(SampleID = Row.names) %>%

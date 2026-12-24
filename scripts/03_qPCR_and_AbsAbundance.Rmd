@@ -240,7 +240,7 @@ phylogenetic tree for comparative analyses.
 ```{r average-by-species}
 # Build VoucherNumber mapping from tree tips
 df_tree_ult1 <- data.frame(VoucherNumber = pruned_tree$tip.label) %>%
-  mutate(CollectionID = str_extract(VoucherNumber, "\\d+"))
+  mutate(CollectionID = as.character(as.integer(str_extract(VoucherNumber, "\\d+"))))  # drop the zero padding of tip labels (Ttgo001 -> "1") so lots < 100 match
 
 # Merge estimated abundances with metadata and voucher mapping
 metadata_est <- metadata_symbionts %>%

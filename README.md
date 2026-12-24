@@ -48,7 +48,7 @@ Run the three R Markdown scripts in order. Each one reads from `data/raw/` or `d
 
 ### Costa Rica dataset
 
-`CostaRica_Microbiome_Analysis.Rmd` runs on its own and does not need scripts 01 to 03. It builds the `phyloseq` object directly from the three Costa Rica tables in Dryad. These data were processed in QIIME 2, not with DADA2 in R as for the global dataset.
+`CostaRica_Microbiome_Analysis.Rmd` runs on its own and does not need scripts 01 to 03. It builds the `phyloseq` object directly from the three Costa Rica tables in Dryad. As for the global dataset, the ASV table was produced with DADA2 in QIIME 2 and exported for analysis in R.
 
 - Taxonomy cleaning, including manual lowest-common-ancestor corrections and a fix for the SILVA misspelling "Giliamella".
 - Rarefaction curves; rarefies to 2,500 reads per sample.
